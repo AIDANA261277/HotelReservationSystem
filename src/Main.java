@@ -1,45 +1,86 @@
+import java.util.List;
+
 public class Main {
+
+    static void print(String title, List<?> list) {
+        System.out.println("--- " + title + " ---");
+        for (Object item : list) {
+            System.out.println(item);
+        }
+    }
+
     public static void main(String[] args) {
-        Room room1 = new Room(101, "Standard", 20000);
-        Room room2 = new Room(202, "Deluxe", 35000);
-        Room room3 = new Room(303, "Suite", 60000);
+        Hotel hotel = new Hotel("Grand");
 
-        Guest guest1 = new Guest("Aliya", "+7 700 000 0001", 25);
-        Guest guest2 = new Guest("Daniyar", "+7 700 000 0002", 31);
+        // data pool: different types of rooms in one list (polymorphism)
+        hotel.addRoom(new StandardRoom(101, 20000));
+        hotel.addRoom(new StandardRoom(102, 22000));
+        hotel.addRoom(new DeluxeRoom(201, 35000));
+        hotel.addRoom(new Suite(301, 60000));
 
-        Booking booking1 = new Booking(guest1, room1, 3);
-        Booking booking2 = new Booking(guest2, room2, 2);
+        hotel.addGuest(new Guest("Aliya", "+7 700 000 0001", 25));
+        hotel.addGuest(new Guest("Daniyar", "+7 700 000 0002", 31));
+        hotel.addGuest(new VipGuest("Madina", "+7 700 000 0003", 40, 120));
 
-        System.out.println("--- Rooms ---");
-        System.out.println(room1);
-        System.out.println(room2);
-        System.out.println(room3);
+        // equals() and hashCode(): duplicates are rejected
+        boolean addedRoom = hotel.addRoom(new StandardRoom(101, 20000));
+        boolean addedGuest = hotel.addGuest(new Guest("Aliya", "+7 700 000 0001", 25));
+        System.out.println("Duplicate room added: " + addedRoom);
+        System.out.println("Duplicate guest added: " + addedGuest);
 
-        System.out.println("--- Guests ---");
-        System.out.println(guest1);
-        System.out.println(guest2);
+        Guest sample1 = new Guest("Test", "+7 700 111 1111", 20);
+        Guest sample2 = new Guest("Test", "+7 700 111 1111", 20);
+        System.out.println("equals: " + sample1.equals(sample2));
+        System.out.println("same hashCode: " + (sample1.hashCode() == sample2.hashCode()));
 
-        System.out.println("--- Bookings ---");
-        System.out.println(booking1);
-        System.out.println(booking2);
+        print("All rooms", hotel.getRooms());
+        print("All guests", hotel.getGuests());
 
-        System.out.println("--- Comparison ---");
-        Room expensive = room1.isMoreExpensiveThan(room2) ? room1 : room2;
-        System.out.println("More expensive room: #" + expensive.getNumber());
-
-        Guest older = guest1.isOlderThan(guest2) ? guest1 : guest2;
-        System.out.println("Older guest: " + older.getName());
-
-        if (booking1.getTotalPrice() > booking2.getTotalPrice()) {
-            System.out.println("Booking 1 costs more than booking 2");
-        } else if (booking1.getTotalPrice() < booking2.getTotalPrice()) {
-            System.out.println("Booking 2 costs more than booking 1");
-        } else {
-            System.out.println("Both bookings cost the same");
+        // polymorphism: the same method gives different results
+        System.out.println("--- Price for 3 nights ---");
+        for (Room room : hotel.getRooms()) {
+            System.out.println(room.getType() + " #" + room.getNumber()
+                    + ": " + room.calculatePrice(3));
         }
 
-        System.out.println("--- Setters ---");
-        booking1.setNights(5);
-        System.out.println(booking1);
+        // bookings
+        List<Guest> guests = hotel.getGuests();
+        hotel.bookRoom(guests.get(0), 101, 3);
+        hotel.bookRoom(guests.get(1), 201, 2);
+        hotel.bookRoom(guests.get(2), 301, 2);
+
+        Booking again = hotel.bookRoom(guests.get(1), 101, 1);
+        if (again == null) {
+            System.out.println("Room 101 is not available");
+        }
+
+        print("Bookings", hotel.getBookings());
+
+        // filtering
+        print("Available rooms", hotel.filterAvailableRooms());
+        print("Rooms up to 25000", hotel.filterRoomsByMaxPrice(25000));
+        print("Standard rooms", hotel.filterRoomsByType("standard"));
+
+        // searching
+        print("Guests with 'ad' in name", hotel.searchGuestsByName("ad"));
+        Room found = hotel.findRoomByNumber(201);
+        System.out.println("--- Room 201 ---");
+        System.out.println(found);
+
+        // sorting
+        print("Rooms sorted by price", hotel.sortRoomsByPrice());
+        print("Guests sorted by name", hotel.sortGuestsByName());
+        print("Guests sorted by age", hotel.sortGuestsByAge());
+        print("Bookings sorted by total (high to low)",
+                hotel.sortBookingsByTotalPriceDescending());
+
+        // comparing
+        Room r1 = hotel.findRoomByNumber(101);
+        Room r2 = hotel.findRoomByNumber(301);
+        System.out.println("--- Comparison ---");
+        System.out.println("Room 301 more expensive than 101: " + r2.isMoreExpensiveThan(r1));
+        System.out.println("Madina older than Aliya: " + guests.get(2).isOlderThan(guests.get(0)));
+
+        System.out.println(hotel);
     }
 }
